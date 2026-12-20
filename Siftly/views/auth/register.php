@@ -1,0 +1,29 @@
+<h1>Create account</h1>
+
+<form class="form" method="post" action="<?= e(url('register')) ?>" novalidate>
+  <?= csrf_field() ?>
+  <div class="field">
+    <label for="name">Name</label>
+    <input class="input" id="name" name="name" autocomplete="name" required maxlength="80" value="<?= e(old('name')) ?>"<?= invalid('name') ?>>
+    <?= field_error('name') ?>
+  </div>
+  <div class="field">
+    <label for="email">Email</label>
+    <input class="input" id="email" name="email" type="email" autocomplete="email" required maxlength="190" value="<?= e(old('email')) ?>"<?= invalid('email') ?>>
+    <?= field_error('email') ?>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <input class="input" id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"<?= invalid('password') ?>>
+    <?= field_error('password') ?>
+  </div>
+  <div class="field">
+    <label for="password_confirm">Confirm password</label>
+    <input class="input" id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required maxlength="72"<?= invalid('password_confirm') ?>>
+    <?= field_error('password_confirm') ?>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn--primary" type="submit">Create account</button>
+    <a class="btn btn--ghost" href="<?= e(url('login')) ?>">Sign in</a>
+  </div>
+</form>

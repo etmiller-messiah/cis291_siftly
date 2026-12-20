@@ -1,0 +1,19 @@
+# logs and the generated encryption key stay on this machine
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/app.key
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+
+# your own db settings
+/config/config.local.php
+
+# editor and tool junk
+node_modules/
+*.zip
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+.impeccable/

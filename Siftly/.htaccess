@@ -1,0 +1,7 @@
+# no folder listings, index.php is the only way in
+Options -Indexes
+DirectoryIndex index.php
+
+<FilesMatch "\.(md|sql|log|key|example)$">
+    Require all denied
+</FilesMatch>

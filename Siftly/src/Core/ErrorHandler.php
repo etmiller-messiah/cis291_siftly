@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Siftly\Core;
+
+use ErrorException;
+use PDOException;
+use Throwable;
+
+// warnings become exceptions, the real details go to the log, and the user gets a friendly page
+final class ErrorHandler
+{
+    public static function register(string $logDir): void
+    {
+        Logger::setDirectory($logDir);
+
+        set_error_handler(function (int $severity, string $message, string $file, int $line): bool {
+            if (!(error_reporting() & $severity)) {
+                return false; // silenced with @, respect that
+            }
+            throw new ErrorException($message, 0, $severity, $file, $line);
+        });
+
+        set_exception_handler([self::class, 'handle']);
+
+        // fatal errors skip the exception handler, so catch them on shutdown
+        register_shutdown_function(function (): void {
+            $error = error_get_last();
+            if ($error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+                self::handle(new ErrorException($error['message'], 0, $error['type'], $error['file'], $error['line']));
+            }
+        });
+    }
+
+    public static function handle(Throwable $e): void
+    {
+        if ($e instanceof HttpException) {
+            $status = $e->status();
+            $message = $e->getMessage();
+            if ($status >= 500) {
+                Logger::error($message);
+            }
+        } else {
+            $status = 500;
+            $message = $e instanceof PDOException
+                ? "Can't reach the database. Check that MySQL is running and siftly.sql was imported."
+                : 'Something went wrong on our side. It has been logged.';
+            Logger::error(get_class($e) . ': ' . $e->getMessage(), [
+                'file' => $e->getFile() . ':' . $e->getLine(),
+                'url'  => $_SERVER['REQUEST_URI'] ?? '',
+                'trace' => config('app.env') === 'local' ? $e->getTraceAsString() : null,
+            ]);
+        }
+
+        self::render($status, $message);
+    }
+
+    public static function render(int $status, string $message): void
+    {
+        // drop the half-rendered page so the error page isn't tacked onto the end of it
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        if (!headers_sent()) {
+            http_response_code($status);
+        }
+
+        if (function_exists('wants_json') && wants_json()) {
+            if (!headers_sent()) {
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            echo json_encode(['ok' => false, 'error' => $message]);
+            return;
+        }
+
+        $title = match ($status) {
+            403 => 'Not allowed',
+            404 => 'Not found',
+            419 => 'Form expired',
+            429 => 'Too many requests',
+            default => 'Something went wrong',
+        };
+        require SIFTLY_ROOT . '/views/errors/error.php';
+    }
+}
